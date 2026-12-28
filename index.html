@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Monitor Económico y Social | Argentina</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <script defer src="js/dashboard.js"></script>
+    <link rel="icon" href="data:,">
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <div class="eyebrow">ARGENTINA · DATOS ABIERTOS</div>
+        <h1>Monitor Económico y Social</h1>
+        <p>Indicadores económicos y análisis de políticas públicas</p>
+        <nav>
+            <a href="#resumen">Resumen</a>
+            <a href="#explorador">Explorador de datos</a>
+            <a href="#metodologia">Metodología</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+
+    <section id="resumen">
+        <div class="section-heading">
+            <h2>Actividad económica</h2>
+            <span id="actualizacion"></span>
+        </div>
+        <div id="tarjetas" class="cards"></div>
+    </section>
+
+    <section id="explorador" class="panel">
+        <h2 id="titulo-indicador">Explorador de indicadores</h2>
+        <p id="fuente"></p>
+
+        <div class="filters">
+            <label>Indicador
+                <select id="indicador"></select>
+            </label>
+            <label>Serie
+                <select id="serie"></select>
+            </label>
+            <label>Período
+                <select id="periodo">
+                    <option value="2023-11-01">Desde noviembre 2023</option>
+                    <option value="12">Últimos 12 meses</option>
+                    <option value="all">Serie completa</option>
+                </select>
+            </label>
+        </div>
+
+        <div id="estadisticas" class="stats"></div>
+        <div id="variaciones" class="stats"></div>
+
+        <div class="chart-container">
+            <canvas id="grafico" role="img" aria-label="Evolución de la serie seleccionada"></canvas>
+        </div>
+
+        <div class="actions">
+            <button id="descargar">Descargar serie CSV</button>
+        </div>
+
+        <div id="sectores"></div>
+
+        <div id="historial"></div>
+    </section>
+
+    <section id="metodologia" class="panel">
+        <h2>Fuentes y metodología</h2>
+        <p>Datos oficiales del INDEC. Las series se obtienen mediante
+           API o respaldo de datos consolidados y se procesan con Python.</p>
+        <p>Las variaciones calculadas pueden diferir de las publicaciones
+           oficiales por redondeo o revisión de las series.</p>
+        <p>Proyecto independiente, sin carácter de publicación oficial del INDEC.</p>
+        <a href="https://www.indec.gob.ar/">Sitio oficial del INDEC</a>
+        ·
+        <a href="https://api.indec.gob.ar/docs">Documentación API</a>
+    </section>
+
+    <p id="estado" role="status"></p>
+
+</main>
+
+<footer>
+    <div class="container">
+        Daniel Arturo Herrera · Análisis de políticas públicas y desarrollo web
+    </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,416 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const config = {
+    emae: ["EMAE", "desestacionalizada"],
+    emae_sectorial: ["EMAE Sectorial", "agricultura"],
+    ipi_manufacturero: ["IPI Manufacturero", "desestacionalizada"],
+    ipi_minero: ["IPI Minero", "desestacionalizada"],
+    ucii: ["Capacidad Instalada", "nivel_general"],
+    isac: ["ISAC Construcción", "desestacionalizada"]
+};
+
+const nombres = {
+    original: "Serie original",
+    desestacionalizada: "Serie desestacionalizada",
+    tendencia_ciclo: "Tendencia-ciclo",
+    variacion_interanual: "Variación interanual",
+    variacion_mensual: "Variación mensual",
+    variacion_tendencia: "Variación tendencia-ciclo",
+    nivel_general: "Nivel general",
+    agricultura: "Agricultura y ganadería",
+    mineria: "Explotación de minas y canteras",
+    industria: "Industria manufacturera",
+    electricidad: "Electricidad, gas y agua",
+    comercio: "Comercio mayorista y minorista",
+    hoteles: "Hoteles y restaurantes",
+    transporte: "Transporte y comunicaciones",
+    finanzas: "Intermediación financiera",
+    inmobiliarias: "Actividades inmobiliarias y empresariales",
+    administracion_publica: "Administración pública",
+    ensenanza: "Enseñanza",
+    salud: "Servicios sociales y de salud",
+    edicion: "Edición e impresión",
+    petroleo: "Refinación del petróleo",
+    minerales_no_metalicos: "Minerales no metálicos",
+    metalicas_basicas: "Industrias metálicas básicas"
+};
+
+let base, chart, serieVisible = [];
+
+const label = k => nombres[k] ||
+    k.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+
+const numero = v => Number.isFinite(v)
+    ? v.toLocaleString("es-AR", {maximumFractionDigits: 2})
+    : "—";
+
+const formato = (v, unidad) => Number.isFinite(v)
+    ? numero(v) + (unidad === "porcentaje" ? "%" : unidad === "pp" ? " p.p." : "")
+    : "—";
+
+const fecha = v => new Intl.DateTimeFormat("es-AR", {
+    month: "short", year: "numeric", timeZone: "UTC"
+}).format(new Date(v + "T00:00:00Z"));
+
+function comparar(a, b, puntos = false) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+    if (puntos) return a - b;
+    return b !== 0 ? (a / b - 1) * 100 : null;
+}
+
+
+function acumuladaAnual(registros, campo) {
+    const ultimo = registros.at(-1);
+    const anio = Number(ultimo.periodo.slice(0, 4));
+    const mes = Number(ultimo.periodo.slice(5, 7));
+
+    const actual = registros.filter(r =>
+        Number(r.periodo.slice(0, 4)) === anio &&
+        Number(r.periodo.slice(5, 7)) <= mes
+    );
+
+    const anterior = registros.filter(r =>
+        Number(r.periodo.slice(0, 4)) === anio - 1 &&
+        Number(r.periodo.slice(5, 7)) <= mes
+    );
+
+    if (actual.length !== mes || anterior.length !== mes) return null;
+
+    const suma = filas => filas.reduce((s, r) => s + r[campo], 0);
+
+    return comparar(suma(actual), suma(anterior));
+}
+
+function textoFuente(f) {
+    return {
+        api_indec: "API directa INDEC",
+        monitor_consolidado: "Monitor consolidado",
+        carga_manual: "Carga manual de respaldo"
+    }[f] || "INDEC";
+}
+
+function tarjetas() {
+    $("tarjetas").replaceChildren();
+
+    for (const [id, [nombre]] of Object.entries(config)) {
+        const d = base.indicadores[id];
+        const r = d.registros.at(-1);
+        const anterior = d.registros.at(-13);
+
+        let valor, leyenda;
+
+        if (id === "ucii") {
+            valor = formato(r.nivel_general, "porcentaje");
+            leyenda = "Nivel general";
+        } else if (id === "emae_sectorial") {
+            valor = Object.keys(d.unidades).filter(
+                k => comparar(r[k], anterior?.[k]) > 0
+            ).length + "/15";
+            leyenda = "Sectores en crecimiento interanual";
+        } else {
+            const variacion = id === "emae"
+                ? r.variacion_interanual
+                : comparar(r.original, anterior?.original);
+
+            valor = formato(variacion, "porcentaje");
+            leyenda = "Variación interanual";
+        }
+
+        const boton = document.createElement("button");
+        boton.className = "card";
+        boton.dataset.id = id;
+        boton.innerHTML = `
+            <div class="card-name">${nombre}</div>
+            <div class="card-value">${valor}</div>
+            <div class="caption">${leyenda}</div>
+            <div class="caption">${fecha(r.periodo)} · ${textoFuente(r.fuente)}</div>
+        `;
+        boton.onclick = () => {
+            $("indicador").value = id;
+            cargarSeries();
+            $("explorador").scrollIntoView({behavior: "smooth"});
+        };
+
+        $("tarjetas").append(boton);
+    }
+}
+
+function cargarSeries() {
+    const id = $("indicador").value;
+    const d = base.indicadores[id];
+
+    $("serie").replaceChildren();
+
+    for (const k of Object.keys(d.unidades)) {
+        $("serie").add(new Option(label(k), k));
+    }
+
+    $("serie").value = config[id][1];
+    render();
+}
+
+function estadistica(titulo, valor, detalle = "") {
+    return `<div class="stat">
+        <div class="caption">${titulo}</div>
+        <strong>${valor}</strong>
+        <div class="caption">${detalle}</div>
+    </div>`;
+}
+
+const puntosDestacados = {
+    id: "puntosDestacados",
+
+    afterDatasetsDraw(chart) {
+        const valores = chart.data.datasets[0].data;
+        const puntos = chart.getDatasetMeta(0).data;
+        if (!valores.length) return;
+
+        const indices = new Set([
+            0,
+            valores.length - 1,
+            valores.indexOf(Math.min(...valores)),
+            valores.indexOf(Math.max(...valores))
+        ]);
+
+        const ctx = chart.ctx;
+        const usados = [];
+
+        ctx.save();
+        ctx.font = "600 11px Arial";
+
+        for (const i of indices) {
+            const p = puntos[i];
+            const texto = numero(valores[i]);
+            const ancho = ctx.measureText(texto).width;
+
+            ctx.fillStyle = "#087c85";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            const x = Math.max(4, Math.min(
+                p.x - ancho / 2, chart.width - ancho - 4
+            ));
+
+            let y = Math.max(13, p.y - 10);
+
+            if (usados.some(o => Math.abs(o.y-y) < 13 &&
+                Math.abs(o.x-x) < ancho + 10)) {
+                y = Math.min(chart.height - 5, p.y + 20);
+            }
+
+            ctx.fillStyle = "#142e49";
+            ctx.fillText(texto, x, y);
+            usados.push({x, y});
+        }
+
+        ctx.restore();
+    }
+};
+
+function render() {
+    const id = $("indicador").value;
+    const campo = $("serie").value;
+    const d = base.indicadores[id];
+    const unidad = d.unidades[campo];
+    const periodo = $("periodo").value;
+
+    serieVisible = d.registros.filter(
+        r => periodo === "all" || periodo === "12" || r.periodo >= periodo
+    );
+
+    if (!serieVisible.length) serieVisible = d.registros;
+
+    if (periodo === "12") serieVisible = serieVisible.slice(-12);
+
+    const primero = serieVisible[0];
+    const ultimo = serieVisible.at(-1);
+    const max = serieVisible.reduce((a,b) => a[campo] >= b[campo] ? a : b);
+    const min = serieVisible.reduce((a,b) => a[campo] <= b[campo] ? a : b);
+
+    $("titulo-indicador").textContent = config[id][0];
+    $("fuente").textContent =
+        `Datos INDEC · ${textoFuente(ultimo.fuente)} · ${fecha(ultimo.periodo)}`;
+
+    document.querySelectorAll(".card").forEach(
+        c => c.classList.toggle("active", c.dataset.id === id)
+    );
+
+    $("estadisticas").innerHTML = [
+        estadistica("Inicio", formato(primero[campo], unidad), fecha(primero.periodo)),
+        estadistica("Último", formato(ultimo[campo], unidad), fecha(ultimo.periodo)),
+        estadistica("Máximo", formato(max[campo], unidad), fecha(max.periodo)),
+        estadistica("Mínimo", formato(min[campo], unidad), fecha(min.periodo))
+    ].join("");
+
+    const prev = d.registros.at(-2);
+    const anual = d.registros.at(-13);
+    let metricas = [];
+
+    if (id === "ucii") {
+        metricas.push(
+            estadistica("Cambio mensual", formato(comparar(ultimo[campo], prev?.[campo], true), "pp")),
+            estadistica("Cambio interanual", formato(comparar(ultimo[campo], anual?.[campo], true), "pp"))
+        );
+    } else if (id === "emae_sectorial") {
+        metricas.push(
+            estadistica("Variación interanual", formato(comparar(ultimo[campo], anual?.[campo]), "porcentaje"))
+        );
+    } else {
+        metricas.push(
+            estadistica("Variación mensual desest.", formato(
+                id === "emae" ? ultimo.variacion_mensual :
+                comparar(ultimo.desestacionalizada, prev?.desestacionalizada), "porcentaje")),
+            estadistica("Variación interanual", formato(
+                id === "emae" ? ultimo.variacion_interanual :
+                comparar(ultimo.original, anual?.original), "porcentaje"))
+        );
+    }
+
+
+    if (id !== "ucii") {
+        const campoAcumulado = id === "emae_sectorial" ? campo : "original";
+
+        metricas.push(estadistica(
+            "Acumulado anual",
+            formato(acumuladaAnual(d.registros, campoAcumulado), "porcentaje")
+        ));
+    }
+
+    if (!campo.startsWith("variacion_")) {
+        metricas.push(estadistica(
+            "Cambio en período seleccionado",
+            formato(comparar(ultimo[campo], primero[campo], id === "ucii"),
+                id === "ucii" ? "pp" : "porcentaje")
+        ));
+    }
+
+    $("variaciones").innerHTML = metricas.join("");
+
+    if (chart) chart.destroy();
+
+    if (typeof Chart !== "undefined") {
+        chart = new Chart($("grafico"), {
+            type: "line",
+            data: {
+                labels: serieVisible.map(r => fecha(r.periodo)),
+                datasets: [{
+                    label: label(campo),
+                    data: serieVisible.map(r => r[campo]),
+                    borderColor: "#23628c",
+                    backgroundColor: "#23628c18",
+                    fill: true,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 5
+                }]
+            },
+            plugins: [puntosDestacados],
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                layout: {padding: {top: 26, right: 14}},
+                interaction: {intersect: false, mode: "index"},
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {callbacks: {
+                        label: c => formato(c.parsed.y, unidad)
+                    }}
+                },
+                scales: {x: {ticks: {maxTicksLimit: 9}}}
+            }
+        });
+    }
+
+    renderTablas(id, d, campo, unidad);
+}
+
+function renderTablas(id, d, campo, unidad) {
+    const ultimo = d.registros.at(-1);
+    const anual = d.registros.at(-13);
+    $("sectores").innerHTML = "";
+
+    if (id === "emae_sectorial" || id === "ucii") {
+        const puntos = id === "ucii";
+
+        const filas = Object.keys(d.unidades)
+            .filter(k => k !== "nivel_general")
+            .map(k => ({
+                nombre: label(k),
+                nivel: ultimo[k],
+                cambio: comparar(ultimo[k], anual?.[k], puntos)
+            }))
+            .sort((a,b) => (b.cambio ?? -Infinity) - (a.cambio ?? -Infinity));
+
+        $("sectores").innerHTML = `
+            <h2>Comparación sectorial</h2>
+            <div class="table-wrap"><table>
+            <thead><tr><th>Sector</th><th>Nivel</th><th>Variación interanual</th></tr></thead>
+            <tbody>${filas.map(r => `
+                <tr><td>${r.nombre}</td>
+                <td>${formato(r.nivel, unidad)}</td>
+                <td class="${r.cambio >= 0 ? "positive" : "negative"}">
+                ${formato(r.cambio, puntos ? "pp" : "porcentaje")}</td></tr>
+            `).join("")}</tbody></table></div>`;
+    }
+
+    $("historial").innerHTML = `
+        <h2 style="margin-top:24px">Últimos doce meses</h2>
+        <div class="table-wrap"><table>
+        <thead><tr><th>Período</th><th>${label(campo)}</th></tr></thead>
+        <tbody>${d.registros.slice(-12).reverse().map(r => `
+            <tr><td>${fecha(r.periodo)}</td>
+            <td>${formato(r[campo], unidad)}</td></tr>
+        `).join("")}</tbody></table></div>`;
+}
+
+$("descargar").onclick = () => {
+    const campo = $("serie").value;
+
+    const csv = "\uFEFFperiodo;" + campo + "\r\n" +
+        serieVisible.map(r =>
+            `${r.periodo};${String(r[campo]).replace(".", ",")}`
+        ).join("\r\n");
+
+    const url = URL.createObjectURL(new Blob([csv], {
+        type: "text/csv;charset=utf-8"
+    }));
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${$("indicador").value}_${campo}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+$("indicador").onchange = cargarSeries;
+$("serie").onchange = render;
+$("periodo").onchange = render;
+
+async function iniciar() {
+    const respuesta = await fetch("./data/processed/actividad.json");
+
+    if (!respuesta.ok) throw new Error("No se pudieron cargar los datos");
+
+    base = await respuesta.json();
+
+    $("actualizacion").textContent = "Datos procesados: " +
+        new Date(base.generado_utc).toLocaleDateString("es-AR");
+
+    for (const [id, [nombre]] of Object.entries(config)) {
+        $("indicador").add(new Option(nombre, id));
+    }
+
+    tarjetas();
+    cargarSeries();
+
+    if (typeof Chart === "undefined") {
+        $("estado").textContent =
+            "No se pudo cargar Chart.js. Las tablas siguen disponibles.";
+    }
+}
+
+iniciar().catch(error => $("estado").textContent = error.message);

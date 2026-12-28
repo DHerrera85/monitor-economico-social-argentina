@@ -1,0 +1,68 @@
+﻿# Monitor Económico y Social - Argentina
+
+Proyecto independiente de Daniel Arturo Herrera.
+
+## Objetivo
+
+Visualización pública de indicadores económicos y sociales,
+orientada al análisis de políticas públicas.
+
+## Indicadores disponibles
+
+- EMAE
+- EMAE Sectorial
+- IPI Manufacturero
+- IPI Minero
+- Capacidad Instalada (UCII)
+- ISAC Construcción
+
+## Tecnologías
+
+HTML, CSS, JavaScript, Chart.js, Python, JSON y REST API
+con filtros PostgREST.
+
+## Actualización mensual
+
+1. Consultar las publicaciones oficiales del INDEC.
+2. Actualizar el respaldo consolidado cuando sea necesario.
+3. Guardarlo como data/raw/actividad.xlsx.
+4. Ejecutar python etl/importar_excel.py.
+5. Ejecutar python etl/actualizar_api.py.
+6. Ingresar el token de INDEC de forma privada.
+7. Ejecutar las pruebas de integridad.
+8. Revisar el dashboard y publicar los datos validados.
+
+## Desarrollo local
+
+python -m pip install -r requirements.txt
+
+python -m http.server 8620 --bind 127.0.0.1
+
+http://127.0.0.1:8620/
+
+## Pruebas
+
+python -m unittest discover -s tests
+
+## Seguridad
+
+El token de INDEC nunca debe incorporarse al repositorio
+ni al JavaScript público.
+
+Los archivos originales permanecen en data/raw/,
+excluidos mediante .gitignore.
+
+## Fuentes
+
+- INDEC: https://www.indec.gob.ar/
+- API INDEC: https://api.indec.gob.ar/docs
+
+Los datos procedentes del Catálogo API-INDEC se reutilizan
+con atribución conforme a las condiciones de su fuente.
+
+## Próximas etapas
+
+- Automatización con GitHub Actions.
+- Conexiones adicionales a fuentes oficiales.
+- PostgreSQL y API propia mediante PostgREST.
+- Mercado laboral, inflación y comercio exterior.
