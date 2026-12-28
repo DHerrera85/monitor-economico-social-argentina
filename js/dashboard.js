@@ -123,7 +123,7 @@ function tarjetas() {
         boton.dataset.id = id;
         boton.innerHTML = `
             <div class="card-name">${nombre}</div>
-            <div class="card-value">${valor}</div>
+            <div class="card-value ${valor.startsWith("-") ? "negative" : ""}">${valor}</div>
             <div class="caption">${leyenda}</div>
             <div class="caption">${fecha(r.periodo)} · ${textoFuente(r.fuente)}</div>
         `;
@@ -154,7 +154,7 @@ function cargarSeries() {
 function estadistica(titulo, valor, detalle = "") {
     return `<div class="stat">
         <div class="caption">${titulo}</div>
-        <strong>${valor}</strong>
+        <strong class="${valor.startsWith("-") ? "negative" : ""}">${valor}</strong>
         <div class="caption">${detalle}</div>
     </div>`;
 }
@@ -363,7 +363,7 @@ function renderTablas(id, d, campo, unidad) {
         <thead><tr><th>Período</th><th>${label(campo)}</th></tr></thead>
         <tbody>${d.registros.slice(-12).reverse().map(r => `
             <tr><td>${fecha(r.periodo)}</td>
-            <td>${formato(r[campo], unidad)}</td></tr>
+            <td class="${r[campo] < 0 ? "negative" : ""}">${formato(r[campo], unidad)}</td></tr>
         `).join("")}</tbody></table></div>`;
 }
 
@@ -405,6 +405,7 @@ async function iniciar() {
     }
 
     tarjetas();
+    iniciarResumenAnual();
     cargarSeries();
 
     if (typeof Chart === "undefined") {
@@ -414,3 +415,212 @@ async function iniciar() {
 }
 
 iniciar().catch(error => $("estado").textContent = error.message);
+
+
+const mesesAnuales = [
+    "Enero", "Febrero", "Marzo", "Abril",
+    "Mayo", "Junio", "Julio", "Agosto",
+    "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
+
+function iniciarResumenAnual() {
+
+    const anios = new Set();
+
+    for (const d of Object.values(base.indicadores)) {
+        d.registros.forEach(r => anios.add(r.periodo.slice(0,4)));
+    }
+
+    const selector = $("anio-resumen");
+
+    selector.replaceChildren();
+
+    [...anios].sort().reverse().forEach(
+        a => selector.add(new Option(a, a))
+    );
+
+    selector.onchange = renderResumenAnual;
+
+    renderResumenAnual();
+}
+
+function renderResumenAnual() {
+
+    const anio = Number($("anio-resumen").value);
+
+    const filas = [
+        ["Actividad general", "EMAE", "emae"],
+        ["Industria", "IPI Manufacturero", "ipi_manufacturero"],
+        ["Industria", "Capacidad instalada", "ucii"],
+        ["Construccion", "ISAC", "isac"],
+        ["Mineria", "IPI Minero", "ipi_minero"]
+    ];
+
+    const cuerpo = filas.map(([categoria, nombre, id]) => {
+
+        const registros = base.indicadores[id].registros;
+
+        const porFecha = new Map(
+            registros.map(r => [r.periodo, r])
+        );
+
+        const celdas = mesesAnuales.map((_, i) => {
+
+            const mes = String(i + 1).padStart(2, "0");
+
+            const actual = porFecha.get(`${anio}-${mes}-01`);
+            const previo = porFecha.get(`${anio-1}-${mes}-01`);
+
+            let valor = null;
+
+            if (actual) {
+                if (id === "ucii") {
+                    valor = actual.nivel_general;
+                } else if (id === "emae") {
+                    valor = actual.variacion_interanual;
+                } else {
+                    valor = comparar(actual.original, previo?.original);
+                }
+            }
+
+            const clase = !Number.isFinite(valor) ? "sin-dato" :
+                valor < 0 ? "celda-negativa" :
+                valor > 0 ? "celda-positiva" : "celda-cero";
+
+            const texto = Number.isFinite(valor)
+                ? valor.toLocaleString("es-AR", {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1
+                }) + "%"
+                : "&mdash;";
+
+            return `<td class="${clase}">${texto}</td>`;
+
+        }).join("");
+
+        return `<tr>
+            <td>${categoria}</td>
+            <th scope="row">${nombre}</th>
+            ${celdas}
+        </tr>`;
+
+    }).join("");
+
+    $("tabla-anual").innerHTML = `
+        <table class="annual-table">
+            <thead>
+                <tr>
+                    <th>Categoria</th>
+                    <th>Indicador</th>
+                    ${mesesAnuales.map(m => `<th>${m}</th>`).join("")}
+                </tr>
+            </thead>
+            <tbody>${cuerpo}</tbody>
+        </table>`;
+}
+
+function imagenGrafico() {
+
+    if (!chart) {
+        return Promise.reject(new Error("Grafico no disponible"));
+    }
+
+    const original = $("grafico");
+    const copia = document.createElement("canvas");
+
+    copia.width = Math.max(1600, original.width);
+
+    const alto = Math.round(
+        original.height * copia.width / original.width
+    );
+
+    copia.height = alto + 180;
+
+    const ctx = copia.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, copia.width, copia.height);
+
+    ctx.fillStyle = "#142e49";
+    ctx.font = "bold 36px Arial";
+
+    ctx.fillText(
+        $("titulo-indicador").textContent,
+        30, 48, copia.width - 60
+    );
+
+    ctx.font = "24px Arial";
+
+    ctx.fillText(
+        label($("serie").value),
+        30, 86, copia.width - 60
+    );
+
+    ctx.drawImage(original, 0, 105, copia.width, alto);
+
+    ctx.font = "20px Arial";
+    ctx.fillStyle = "#607088";
+
+    const desde = fecha(serieVisible[0].periodo);
+    const hasta = fecha(serieVisible.at(-1).periodo);
+
+    ctx.fillText(
+        `${desde} - ${hasta} | Fuente: INDEC | Elaboracion propia`,
+        30, copia.height - 25, copia.width - 60
+    );
+
+    return new Promise((resolve, reject) => {
+        copia.toBlob(blob =>
+            blob ? resolve(blob) :
+            reject(new Error("No se pudo generar PNG")),
+            "image/png"
+        );
+    });
+}
+
+$("copiar-grafico").onclick = async () => {
+    try {
+
+        if (!navigator.clipboard?.write ||
+            typeof ClipboardItem === "undefined") {
+            throw new Error("Portapapeles no compatible");
+        }
+
+        const item = new ClipboardItem({
+            "image/png": imagenGrafico()
+        });
+
+        await navigator.clipboard.write([item]);
+
+        $("estado-exportacion").textContent =
+            "Grafico copiado. Podes pegarlo en Word con Ctrl+V.";
+
+    } catch (error) {
+
+        $("estado-exportacion").textContent =
+            "No se pudo copiar. Utiliza Descargar PNG.";
+    }
+};
+
+$("descargar-grafico").onclick = async () => {
+
+    try {
+
+        const blob = await imagenGrafico();
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${$("indicador").value}_${$("serie").value}.png`;
+        a.click();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        $("estado-exportacion").textContent =
+            "Grafico PNG descargado.";
+
+    } catch (error) {
+
+        $("estado-exportacion").textContent = error.message;
+    }
+};

@@ -1,4 +1,4 @@
-﻿# Monitor Económico y Social - Argentina
+# Monitor Económico y Social - Argentina
 
 Proyecto independiente de Daniel Arturo Herrera.
 
@@ -66,3 +66,17 @@ con atribución conforme a las condiciones de su fuente.
 - Conexiones adicionales a fuentes oficiales.
 - PostgreSQL y API propia mediante PostgREST.
 - Mercado laboral, inflación y comercio exterior.
+
+
+## Exportacion de graficos
+
+1. Abrir el dashboard.
+2. Seleccionar indicador, serie y periodo.
+3. Presionar Copiar grafico.
+4. Pegar la imagen en Word con Ctrl+V.
+
+Si el navegador no permite copiar imagenes, utilizar
+Descargar PNG e insertar la imagen desde Word.
+
+El cuadro anual se genera automaticamente a partir
+de los datos normalizados.

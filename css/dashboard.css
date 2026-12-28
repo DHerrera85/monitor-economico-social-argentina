@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     --navy: #142e49;
     --blue: #23628c;
     --teal: #087c85;
@@ -229,4 +229,61 @@ footer {
 
 @media (max-width: 340px) {
     .cards { grid-template-columns: 1fr; }
+}
+
+
+/* Cuadro anual de indicadores */
+
+.annual-table {
+    min-width: 1250px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.annual-table th,
+.annual-table td {
+    border: 1px solid #dce4ec;
+    padding: 12px 8px;
+}
+
+.annual-table thead th {
+    background: #17365d;
+    color: #ffffff;
+    text-align: center;
+}
+
+.annual-table tbody th {
+    background: #f3f7fa;
+}
+
+.annual-table td:nth-child(n+3) {
+    text-align: center;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.annual-table .celda-negativa {
+    background: #fbe2e2;
+    color: #b91c1c;
+}
+
+.annual-table .celda-positiva {
+    background: #dce9f8;
+    color: #174ea6;
+}
+
+.annual-table .celda-cero,
+.annual-table .sin-dato {
+    color: #607088;
+    background: #f3f7fa;
+}
+
+.card-value.negative,
+.stat strong.negative {
+    color: #b91c1c;
+}
+
+.actions {
+    flex-wrap: wrap;
+    gap: 8px;
 }

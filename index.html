@@ -34,6 +34,23 @@
         <div id="tarjetas" class="cards"></div>
     </section>
 
+
+    <section id="cuadro-anual" class="panel">
+        <div class="section-heading">
+            <h2>Evoluci&oacute;n mensual</h2>
+            <label>A&ntilde;o
+                <select id="anio-resumen"></select>
+            </label>
+        </div>
+
+        <p class="caption">
+            Variaci&oacute;n interanual (%) &middot;
+            Capacidad instalada: nivel de utilizaci&oacute;n (%)
+        </p>
+
+        <div id="tabla-anual" class="table-wrap"></div>
+    </section>
+
     <section id="explorador" class="panel">
         <h2 id="titulo-indicador">Explorador de indicadores</h2>
         <p id="fuente"></p>
@@ -62,9 +79,14 @@
         </div>
 
         <div class="actions">
-            <button id="descargar">Descargar serie CSV</button>
+
+        <button id="copiar-grafico">Copiar gr&aacute;fico</button>
+        <button id="descargar-grafico">Descargar PNG</button>
+        <button id="descargar">Descargar serie CSV</button>
         </div>
 
+
+        <p id="estado-exportacion" class="caption" role="status"></p>
         <div id="sectores"></div>
 
         <div id="historial"></div>
