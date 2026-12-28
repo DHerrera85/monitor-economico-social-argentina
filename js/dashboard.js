@@ -8,7 +8,10 @@ const config = {
     ipi_manufacturero: ["IPI Manufacturero", "desestacionalizada"],
     ipi_minero: ["IPI Minero", "desestacionalizada"],
     ucii: ["Capacidad Instalada", "nivel_general"],
-    isac: ["ISAC Construcción", "desestacionalizada"]
+    isac: ["ISAC Construcción", "desestacionalizada"],
+    supermercados: ["Supermercados", "desestacionalizada"],
+    autoservicios: ["Autoservicios mayoristas (Tipo B)", "desestacionalizada"],
+    supermercados_catamarca: ["Supermercados - Catamarca", "variacion_interanual"]
 };
 
 const nombres = {
@@ -17,6 +20,10 @@ const nombres = {
     tendencia_ciclo: "Tendencia-ciclo",
     variacion_interanual: "Variación interanual",
     variacion_mensual: "Variación mensual",
+    variacion_acumulada: "Variación acumulada anual",
+    variacion_nominal_interanual: "Variación nominal interanual",
+    ventas_nominales: "Ventas nominales (millones de pesos)",
+    deflactor_implicito: "Índice de precios implícitos",
     variacion_tendencia: "Variación tendencia-ciclo",
     nivel_general: "Nivel general",
     agricultura: "Agricultura y ganadería",
@@ -39,7 +46,10 @@ const nombres = {
 
 let base, chart, serieVisible = [];
 
-const label = k => nombres[k] ||
+const label = k =>
+    ($("indicador")?.value === "supermercados_catamarca" && k === "original")
+    ? "Ventas reales (millones de pesos constantes)"
+    : nombres[k] ||
     k.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
 
 const numero = v => Number.isFinite(v)
@@ -101,7 +111,10 @@ function tarjetas() {
 
         let valor, leyenda;
 
-        if (id === "ucii") {
+        if (id === "supermercados_catamarca") {
+            valor = formato(r.variacion_interanual, "porcentaje");
+            leyenda = "Variación real interanual";
+        } else if (id === "ucii") {
             valor = formato(r.nivel_general, "porcentaje");
             leyenda = "Nivel general";
         } else if (id === "emae_sectorial") {
@@ -110,7 +123,7 @@ function tarjetas() {
             ).length + "/15";
             leyenda = "Sectores en crecimiento interanual";
         } else {
-            const variacion = id === "emae"
+            const variacion = Number.isFinite(r.variacion_interanual)
                 ? r.variacion_interanual
                 : comparar(r.original, anterior?.original);
 
@@ -234,6 +247,11 @@ function render() {
     $("fuente").textContent =
         `Datos INDEC · ${textoFuente(ultimo.fuente)} · ${fecha(ultimo.periodo)}`;
 
+    if (id === "supermercados_catamarca") {
+        $("fuente").textContent +=
+            " | Cálculo propio con deflactor implícito INDEC";
+    }
+
     document.querySelectorAll(".card").forEach(
         c => c.classList.toggle("active", c.dataset.id === id)
     );
@@ -249,7 +267,14 @@ function render() {
     const anual = d.registros.at(-13);
     let metricas = [];
 
-    if (id === "ucii") {
+    if (id === "supermercados_catamarca") {
+        metricas.push(
+            estadistica("Variación real interanual",
+                formato(ultimo.variacion_interanual, "porcentaje")),
+            estadistica("Variación nominal interanual",
+                formato(ultimo.variacion_nominal_interanual, "porcentaje"))
+        );
+    } else if (id === "ucii") {
         metricas.push(
             estadistica("Cambio mensual", formato(comparar(ultimo[campo], prev?.[campo], true), "pp")),
             estadistica("Cambio interanual", formato(comparar(ultimo[campo], anual?.[campo], true), "pp"))
@@ -261,10 +286,10 @@ function render() {
     } else {
         metricas.push(
             estadistica("Variación mensual desest.", formato(
-                id === "emae" ? ultimo.variacion_mensual :
+                Number.isFinite(ultimo.variacion_mensual) ? ultimo.variacion_mensual :
                 comparar(ultimo.desestacionalizada, prev?.desestacionalizada), "porcentaje")),
             estadistica("Variación interanual", formato(
-                id === "emae" ? ultimo.variacion_interanual :
+                Number.isFinite(ultimo.variacion_interanual) ? ultimo.variacion_interanual :
                 comparar(ultimo.original, anual?.original), "porcentaje"))
         );
     }
@@ -275,7 +300,7 @@ function render() {
 
         metricas.push(estadistica(
             "Acumulado anual",
-            formato(acumuladaAnual(d.registros, campoAcumulado), "porcentaje")
+            formato(ultimo.variacion_acumulada ?? acumuladaAnual(d.registros, campoAcumulado), "porcentaje")
         ));
     }
 
@@ -453,7 +478,10 @@ function renderResumenAnual() {
         ["Industria", "IPI Manufacturero", "ipi_manufacturero"],
         ["Industria", "Capacidad instalada", "ucii"],
         ["Construccion", "ISAC", "isac"],
-        ["Mineria", "IPI Minero", "ipi_minero"]
+        ["Mineria", "IPI Minero", "ipi_minero"],
+        ["Consumo", "Supermercados", "supermercados"],
+        ["Consumo", "Autoservicios mayoristas (Tipo B)", "autoservicios"],
+        ["Consumo", "Supermercados - Catamarca", "supermercados_catamarca"]
     ];
 
     const cuerpo = filas.map(([categoria, nombre, id]) => {
@@ -474,9 +502,11 @@ function renderResumenAnual() {
             let valor = null;
 
             if (actual) {
-                if (id === "ucii") {
+                if (id === "supermercados_catamarca") {
+                    valor = actual.variacion_interanual;
+                } else if (id === "ucii") {
                     valor = actual.nivel_general;
-                } else if (id === "emae") {
+                } else if (Number.isFinite(actual.variacion_interanual)) {
                     valor = actual.variacion_interanual;
                 } else {
                     valor = comparar(actual.original, previo?.original);

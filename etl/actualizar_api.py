@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import math
 from pathlib import Path
@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 
 from importar_excel import validar
+from actualizar_comercio import actualizar_comercio
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVO = ROOT / "data/processed/actividad.json"
@@ -169,6 +170,16 @@ def main():
 
             print(f"RESPALDO CONSERVADO | {error}")
 
+    actualizados += actualizar_comercio(base, token)
+
+    print("\n=== SUPERMERCADOS CATAMARCA ===")
+
+    try:
+        from actualizar_catamarca import actualizar_catamarca
+        actualizados += actualizar_catamarca(base, token)
+    except Exception as error:
+        print(f"RESPALDO CONSERVADO | {error}")
+
     if actualizados:
 
         base["generado_utc"] = datetime.now(timezone.utc).isoformat()
@@ -185,7 +196,7 @@ def main():
 
         temporal.replace(ARCHIVO)
 
-    print(f"\nIndicadores actualizados por API: {actualizados}/2")
+    print(f"\nIndicadores actualizados por API: {actualizados}/5")
 
 
 if __name__ == "__main__":

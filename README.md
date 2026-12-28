@@ -80,3 +80,34 @@ Descargar PNG e insertar la imagen desde Word.
 
 El cuadro anual se genera automaticamente a partir
 de los datos normalizados.
+
+
+## Consumo y comercio
+
+- Encuesta de Supermercados.
+- Encuesta de Autoservicios Mayoristas (comprobantes tipo B).
+
+Ambas series utilizan el Cuadro 1 de INDEC,
+total nacional y precios constantes.
+
+La actualizacion se realiza mediante el comando:
+
+python etl/actualizar_api.py
+
+Fuentes:
+
+- https://api.indec.gob.ar/datasets/encuesta_supermercados
+- https://api.indec.gob.ar/datasets/encuesta_autoservicios
+
+
+### Supermercados - Catamarca
+
+Fuente: Encuesta de Supermercados del INDEC (API PostgREST).
+
+- Ventas nominales provinciales.
+- Deflactor nacional: indice de precios implicitos de supermercados.
+- Ventas reales = ventas nominales / (deflactor / 100).
+- Variaciones nominales, reales interanuales y acumuladas.
+- Metodologia cotejada con la base historica de Politikon Chaco.
+- Actualizacion integrada mediante `python etl/actualizar_api.py`.
+- El IPC Nacional constituye un indicador independiente.

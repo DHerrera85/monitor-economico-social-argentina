@@ -1,4 +1,4 @@
-﻿import json
+import json
 import math
 from pathlib import Path
 from datetime import date, datetime, timezone
@@ -169,11 +169,20 @@ def main():
     if SALIDA.exists():
         anterior = json.loads(SALIDA.read_text(encoding="utf-8"))
 
+        for clave in ("supermercados", "autoservicios", "supermercados_catamarca"):
+            previo = anterior["indicadores"].get(clave)
+            if previo is not None:
+                resultado["indicadores"].setdefault(clave, previo)
+
+
         for clave, indicador in resultado["indicadores"].items():
             previo = anterior["indicadores"].get(clave)
 
             if previo and indicador["ultimo_periodo"] < previo["ultimo_periodo"]:
                 raise ValueError(f"Retroceso de datos: {clave}")
+
+        for clave, indicador in anterior["indicadores"].items():
+            resultado["indicadores"].setdefault(clave, indicador)
 
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
 
