@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "fuente_primaria": "INDEC",
-  "generado_utc": "2026-12-28T22:40:57.728621+00:00",
+  "generado_utc": "2026-12-30T16:04:01.656150+00:00",
   "indicadores": {
     "emae": {
       "nombre": "EMAE",
@@ -5766,6 +5766,254 @@
           "variacion_interanual": -9.865375854231562,
           "variacion_nominal_interanual": 16.262556108768432,
           "variacion_acumulada": -7.0910719428487585
+        }
+      ]
+    },
+    "combustibles_nacion": {
+      "nombre": "Combustibles - Nación",
+      "frecuencia": "mensual",
+      "unidades": {
+        "original": "m3",
+        "variacion_interanual": "porcentaje",
+        "variacion_mensual": "porcentaje",
+        "acumulado_m3": "m3",
+        "variacion_acumulada": "porcentaje"
+      },
+      "ultimo_periodo": "2026-11-01",
+      "registros": [
+        {
+          "periodo": "2026-01-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1423721.0,
+          "variacion_interanual": 0.1,
+          "variacion_mensual": 0.1,
+          "acumulado_m3": 1423721.0,
+          "variacion_acumulada": 0.1
+        },
+        {
+          "periodo": "2026-02-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1299600.0,
+          "variacion_interanual": -1.7,
+          "variacion_mensual": -8.71807,
+          "acumulado_m3": 2723321.0,
+          "variacion_acumulada": -0.7
+        },
+        {
+          "periodo": "2026-03-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1394360.0,
+          "variacion_interanual": -1.8,
+          "variacion_mensual": 7.3,
+          "acumulado_m3": 4117681.0,
+          "variacion_acumulada": -1.1
+        },
+        {
+          "periodo": "2026-04-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1333298.0,
+          "variacion_interanual": -2.4,
+          "variacion_mensual": -5.1,
+          "acumulado_m3": 5462181.0,
+          "variacion_acumulada": -1.2
+        },
+        {
+          "periodo": "2026-05-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1419422.0,
+          "variacion_interanual": -0.2,
+          "variacion_mensual": 5.6,
+          "acumulado_m3": 6881603.0,
+          "variacion_acumulada": -1.0
+        },
+        {
+          "periodo": "2026-06-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1331423.0,
+          "variacion_interanual": -2.9,
+          "variacion_mensual": -6.2,
+          "acumulado_m3": 8213026.0,
+          "variacion_acumulada": -1.3
+        },
+        {
+          "periodo": "2026-07-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1368722.0,
+          "variacion_interanual": -6.4,
+          "variacion_mensual": 2.8,
+          "acumulado_m3": 9581748.0,
+          "variacion_acumulada": -2.1
+        },
+        {
+          "periodo": "2026-08-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1389254.0,
+          "variacion_interanual": -2.2,
+          "variacion_mensual": 1.5,
+          "acumulado_m3": 10983700.0,
+          "variacion_acumulada": -2.0
+        },
+        {
+          "periodo": "2026-09-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1403856.0,
+          "variacion_interanual": 2.0,
+          "variacion_mensual": 1.051068,
+          "acumulado_m3": 12387556.0,
+          "variacion_acumulada": -1.6
+        },
+        {
+          "periodo": "2026-10-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1438602.0,
+          "variacion_interanual": -0.5,
+          "variacion_mensual": 2.47504,
+          "acumulado_m3": 13826159.0,
+          "variacion_acumulada": -1.4
+        },
+        {
+          "periodo": "2026-11-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 1407651.0,
+          "variacion_interanual": 1.7,
+          "variacion_mensual": -2.151464,
+          "acumulado_m3": 15233810.0,
+          "variacion_acumulada": -1.2
+        }
+      ]
+    },
+    "combustibles_catamarca": {
+      "nombre": "Combustibles - Catamarca",
+      "frecuencia": "mensual",
+      "unidades": {
+        "original": "m3",
+        "variacion_interanual": "porcentaje",
+        "variacion_mensual": "porcentaje",
+        "acumulado_m3": "m3",
+        "variacion_acumulada": "porcentaje"
+      },
+      "ultimo_periodo": "2026-11-01",
+      "registros": [
+        {
+          "periodo": "2026-01-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9740.0,
+          "variacion_interanual": -6.0,
+          "variacion_mensual": 16.540041,
+          "acumulado_m3": 9740.0,
+          "variacion_acumulada": -6.0
+        },
+        {
+          "periodo": "2026-02-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9380.0,
+          "variacion_interanual": -3.5,
+          "variacion_mensual": -0.7,
+          "acumulado_m3": 19120.0,
+          "variacion_acumulada": -3.5
+        },
+        {
+          "periodo": "2026-03-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 10142.0,
+          "variacion_interanual": -5.5,
+          "variacion_mensual": 8.123667,
+          "acumulado_m3": 29261.0,
+          "variacion_acumulada": -4.2
+        },
+        {
+          "periodo": "2026-04-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9735.0,
+          "variacion_interanual": 0.9,
+          "variacion_mensual": -4.013015,
+          "acumulado_m3": 39068.0,
+          "variacion_acumulada": -2.8
+        },
+        {
+          "periodo": "2026-05-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9797.0,
+          "variacion_interanual": -1.6,
+          "variacion_mensual": 0.636877,
+          "acumulado_m3": 48865.0,
+          "variacion_acumulada": -2.6
+        },
+        {
+          "periodo": "2026-06-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9170.0,
+          "variacion_interanual": -4.4,
+          "variacion_mensual": -6.399918,
+          "acumulado_m3": 58035.0,
+          "variacion_acumulada": -2.9
+        },
+        {
+          "periodo": "2026-07-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 10262.0,
+          "variacion_interanual": -3.9,
+          "variacion_mensual": 11.908397,
+          "acumulado_m3": 68297.0,
+          "variacion_acumulada": -3.0
+        },
+        {
+          "periodo": "2026-08-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9935.0,
+          "variacion_interanual": -2.7,
+          "variacion_mensual": -3.2,
+          "acumulado_m3": 78316.0,
+          "variacion_acumulada": -2.9
+        },
+        {
+          "periodo": "2026-09-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9862.0,
+          "variacion_interanual": -5.6,
+          "variacion_mensual": -0.734776,
+          "acumulado_m3": 88178.0,
+          "variacion_acumulada": -3.2
+        },
+        {
+          "periodo": "2026-10-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 10407.0,
+          "variacion_interanual": -7.1,
+          "variacion_mensual": 5.526262,
+          "acumulado_m3": 98585.0,
+          "variacion_acumulada": -3.6
+        },
+        {
+          "periodo": "2026-11-01",
+          "fuente": "politikon_energia_carga_manual",
+          "fuente_detalle": "Politikon Chaco / carga manual",
+          "original": 9853.0,
+          "variacion_interanual": -1.3,
+          "variacion_mensual": -5.32334,
+          "acumulado_m3": 108438.0,
+          "variacion_acumulada": -3.4
         }
       ]
     }

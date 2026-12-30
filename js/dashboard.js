@@ -11,10 +11,15 @@ const config = {
     isac: ["ISAC Construcción", "desestacionalizada"],
     supermercados: ["Supermercados", "desestacionalizada"],
     autoservicios: ["Autoservicios mayoristas (Tipo B)", "desestacionalizada"],
-    supermercados_catamarca: ["Supermercados - Catamarca", "variacion_interanual"]
+    supermercados_catamarca: ["Supermercados - Catamarca", "variacion_interanual"],
+    combustibles_nacion: ["Combustibles - Nación", "variacion_interanual"],
+    combustibles_catamarca: ["Combustibles - Catamarca", "variacion_interanual"]
 };
 
+const esCombustibles = id => id.startsWith("combustibles_");
+
 const nombres = {
+    acumulado_m3: "Volumen acumulado registrado (m³)",
     original: "Serie original",
     desestacionalizada: "Serie desestacionalizada",
     tendencia_ciclo: "Tendencia-ciclo",
@@ -47,6 +52,8 @@ const nombres = {
 let base, chart, serieVisible = [];
 
 const label = k =>
+    (esCombustibles($("indicador")?.value || "") && k === "original")
+    ? "Ventas de combustibles (m³)" :
     ($("indicador")?.value === "supermercados_catamarca" && k === "original")
     ? "Ventas reales (millones de pesos constantes)"
     : nombres[k] ||
@@ -57,7 +64,7 @@ const numero = v => Number.isFinite(v)
     : "—";
 
 const formato = (v, unidad) => Number.isFinite(v)
-    ? numero(v) + (unidad === "porcentaje" ? "%" : unidad === "pp" ? " p.p." : "")
+    ? numero(v) + (unidad === "porcentaje" ? "%" : unidad === "pp" ? " p.p." : unidad === "m3" ? " m³" : "")
     : "—";
 
 const fecha = v => new Intl.DateTimeFormat("es-AR", {
@@ -97,7 +104,8 @@ function textoFuente(f) {
     return {
         api_indec: "API directa INDEC",
         monitor_consolidado: "Monitor consolidado",
-        carga_manual: "Carga manual de respaldo"
+        carga_manual: "Carga manual de respaldo",
+        politikon_energia_carga_manual: "Politikon Chaco / Secretaría de Energía"
     }[f] || "INDEC";
 }
 
@@ -245,7 +253,7 @@ function render() {
 
     $("titulo-indicador").textContent = config[id][0];
     $("fuente").textContent =
-        `Datos INDEC · ${textoFuente(ultimo.fuente)} · ${fecha(ultimo.periodo)}`;
+        `${esCombustibles(id) ? "Ventas de combustibles" : "Datos INDEC"} · ${textoFuente(ultimo.fuente)} · ${fecha(ultimo.periodo)}`;
 
     if (id === "supermercados_catamarca") {
         $("fuente").textContent +=
@@ -285,7 +293,7 @@ function render() {
         );
     } else {
         metricas.push(
-            estadistica("Variación mensual desest.", formato(
+            estadistica(esCombustibles(id) ? "Variación mensual" : "Variación mensual desest.", formato(
                 Number.isFinite(ultimo.variacion_mensual) ? ultimo.variacion_mensual :
                 comparar(ultimo.desestacionalizada, prev?.desestacionalizada), "porcentaje")),
             estadistica("Variación interanual", formato(
@@ -481,7 +489,9 @@ function renderResumenAnual() {
         ["Mineria", "IPI Minero", "ipi_minero"],
         ["Consumo", "Supermercados", "supermercados"],
         ["Consumo", "Autoservicios mayoristas (Tipo B)", "autoservicios"],
-        ["Consumo", "Supermercados - Catamarca", "supermercados_catamarca"]
+        ["Consumo", "Supermercados - Catamarca", "supermercados_catamarca"],
+        ["Consumo", "Combustibles - Nación", "combustibles_nacion"],
+        ["Consumo", "Combustibles - Catamarca", "combustibles_catamarca"]
     ];
 
     const cuerpo = filas.map(([categoria, nombre, id]) => {
@@ -595,7 +605,7 @@ function imagenGrafico() {
     const hasta = fecha(serieVisible.at(-1).periodo);
 
     ctx.fillText(
-        `${desde} - ${hasta} | Fuente: INDEC | Elaboracion propia`,
+        `${desde} - ${hasta} | Fuente: ${esCombustibles($("indicador").value) ? "Politikon Chaco / Energia" : "INDEC"} | Elaboracion propia`,
         30, copia.height - 25, copia.width - 60
     );
 

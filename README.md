@@ -111,3 +111,21 @@ Fuente: Encuesta de Supermercados del INDEC (API PostgREST).
 - Metodologia cotejada con la base historica de Politikon Chaco.
 - Actualizacion integrada mediante `python etl/actualizar_api.py`.
 - El IPC Nacional constituye un indicador independiente.
+
+## Combustibles y PostgreSQL
+
+- Ventas de naftas y gasoil de Nacion y Catamarca.
+- Carga manual desde Excel y almacenamiento en PostgreSQL.
+- Exportacion a JSON para GitHub Pages.
+- Esquema: sql/001_combustibles_mensual.sql.
+
+Actualizacion mensual, con PGPASSWORD configurada temporalmente:
+
+    python etl/importar_combustibles.py "ruta.xlsx" --aplicar
+    python etl/exportar_combustibles.py --aplicar
+
+No publicar contrasenas ni archivos de carga privados.
+
+## Monitor en linea
+
+https://dherrera85.github.io/monitor-economico-social-argentina/
