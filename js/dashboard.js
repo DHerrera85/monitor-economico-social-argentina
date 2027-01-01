@@ -13,12 +13,19 @@ const config = {
     autoservicios: ["Autoservicios mayoristas (Tipo B)", "desestacionalizada"],
     supermercados_catamarca: ["Supermercados - Catamarca", "variacion_interanual"],
     combustibles_nacion: ["Combustibles - Nación", "variacion_interanual"],
-    combustibles_catamarca: ["Combustibles - Catamarca", "variacion_interanual"]
+    combustibles_catamarca: ["Combustibles - Catamarca", "variacion_interanual"],
+    transferencias_nacion: ["Transferencias - Nación", "variacion_interanual"],
+    transferencias_catamarca: ["Transferencias - Catamarca", "variacion_interanual"]
 };
 
 const esCombustibles = id => id.startsWith("combustibles_");
 
+const esTransferencias = id => id.startsWith("transferencias_");
+
 const nombres = {
+    transferencias_nominales: "Transferencias nominales ($ millones)",
+    acumulado_nominal: "Acumulado nominal ($ millones)",
+    acumulado_real: "Acumulado real (precios de dic. 2016)",
     acumulado_m3: "Volumen acumulado registrado (m³)",
     original: "Serie original",
     desestacionalizada: "Serie desestacionalizada",
@@ -52,6 +59,8 @@ const nombres = {
 let base, chart, serieVisible = [];
 
 const label = k =>
+    (esTransferencias($("indicador")?.value || "") && k === "original")
+    ? "Transferencias reales ($ millones de dic. 2016)" :
     (esCombustibles($("indicador")?.value || "") && k === "original")
     ? "Ventas de combustibles (m³)" :
     ($("indicador")?.value === "supermercados_catamarca" && k === "original")
@@ -105,7 +114,9 @@ function textoFuente(f) {
         api_indec: "API directa INDEC",
         monitor_consolidado: "Monitor consolidado",
         carga_manual: "Carga manual de respaldo",
-        politikon_energia_carga_manual: "Politikon Chaco / Secretaría de Energía"
+        politikon_energia_carga_manual: "Politikon Chaco / Secretaría de Energía",
+        transferencias_historicas: "DNAP / Politikon Chaco - IPC INDEC",
+        transferencias_dnap: "DNAP - IPC INDEC"
     }[f] || "INDEC";
 }
 
@@ -114,12 +125,15 @@ function tarjetas() {
 
     for (const [id, [nombre]] of Object.entries(config)) {
         const d = base.indicadores[id];
-        const r = d.registros.at(-1);
+        const r = esTransferencias(id)
+            ? [...d.registros].reverse().find(r => Number.isFinite(r.variacion_interanual))
+              || d.registros.at(-1)
+            : d.registros.at(-1);
         const anterior = d.registros.at(-13);
 
         let valor, leyenda;
 
-        if (id === "supermercados_catamarca") {
+        if (esTransferencias(id) || id === "supermercados_catamarca") {
             valor = formato(r.variacion_interanual, "porcentaje");
             leyenda = "Variación real interanual";
         } else if (id === "ucii") {
@@ -191,8 +205,8 @@ const puntosDestacados = {
         const indices = new Set([
             0,
             valores.length - 1,
-            valores.indexOf(Math.min(...valores)),
-            valores.indexOf(Math.max(...valores))
+            valores.indexOf(Math.min(...valores.filter(Number.isFinite))),
+            valores.indexOf(Math.max(...valores.filter(Number.isFinite)))
         ]);
 
         const ctx = chart.ctx;
@@ -202,6 +216,7 @@ const puntosDestacados = {
         ctx.font = "600 11px Arial";
 
         for (const i of indices) {
+            if (!Number.isFinite(valores[i]) || !puntos[i]) continue;
             const p = puntos[i];
             const texto = numero(valores[i]);
             const ancho = ctx.measureText(texto).width;
@@ -248,12 +263,13 @@ function render() {
 
     const primero = serieVisible[0];
     const ultimo = serieVisible.at(-1);
-    const max = serieVisible.reduce((a,b) => a[campo] >= b[campo] ? a : b);
-    const min = serieVisible.reduce((a,b) => a[campo] <= b[campo] ? a : b);
+    const validos = serieVisible.filter(r => Number.isFinite(r[campo]));
+    const max = validos.reduce((a,b) => a[campo] >= b[campo] ? a : b, validos[0] || ultimo);
+    const min = validos.reduce((a,b) => a[campo] <= b[campo] ? a : b, validos[0] || ultimo);
 
     $("titulo-indicador").textContent = config[id][0];
     $("fuente").textContent =
-        `${esCombustibles(id) ? "Ventas de combustibles" : "Datos INDEC"} · ${textoFuente(ultimo.fuente)} · ${fecha(ultimo.periodo)}`;
+        `${esTransferencias(id) ? "Recursos federales" : esCombustibles(id) ? "Ventas de combustibles" : "Datos INDEC"} · ${textoFuente(ultimo.fuente)} · ${fecha(ultimo.periodo)}`;
 
     if (id === "supermercados_catamarca") {
         $("fuente").textContent +=
@@ -275,7 +291,19 @@ function render() {
     const anual = d.registros.at(-13);
     let metricas = [];
 
-    if (id === "supermercados_catamarca") {
+    if (esTransferencias(id)) {
+        const r = [...d.registros].reverse().find(x => Number.isFinite(x.variacion_interanual));
+        metricas.push(
+            estadistica("Variación real interanual",
+                formato(r?.variacion_interanual, "porcentaje"), r ? fecha(r.periodo) : ""),
+            estadistica("Variación real mensual",
+                formato(r?.variacion_mensual, "porcentaje"), r ? fecha(r.periodo) : ""),
+            estadistica("Variación real acumulada",
+                formato(r?.variacion_acumulada, "porcentaje"), r ? fecha(r.periodo) : ""),
+            estadistica("Variación nominal interanual",
+                formato(ultimo.variacion_nominal_interanual, "porcentaje"), fecha(ultimo.periodo))
+        );
+    } else if (id === "supermercados_catamarca") {
         metricas.push(
             estadistica("Variación real interanual",
                 formato(ultimo.variacion_interanual, "porcentaje")),
@@ -303,7 +331,7 @@ function render() {
     }
 
 
-    if (id !== "ucii") {
+    if (id !== "ucii" && !esTransferencias(id)) {
         const campoAcumulado = id === "emae_sectorial" ? campo : "original";
 
         metricas.push(estadistica(
@@ -366,6 +394,26 @@ function renderTablas(id, d, campo, unidad) {
     const anual = d.registros.at(-13);
     $("sectores").innerHTML = "";
 
+    if (esTransferencias(id)) {
+        const ultimoReal = [...d.registros].reverse().find(r => Number.isFinite(r.original));
+        const corte = ultimoReal?.periodo.slice(5,7);
+        const anios = [...new Set(d.registros.map(r => r.periodo.slice(0,4)))];
+        const filas = anios.map(a => {
+            const r = d.registros.find(x => x.periodo === `${a}-${corte}-01`);
+            const cierre = d.registros.find(x => x.periodo === `${a}-12-01`);
+            return `<tr><th>${a}</th>
+                <td>${numero(cierre?.acumulado_nominal)}</td>
+                <td>${numero(r?.acumulado_real)}</td>
+                <td>${formato(r?.variacion_acumulada, "porcentaje")}</td></tr>`;
+        }).join("");
+        $("sectores").innerHTML = `
+            <h2>Comparativo historico</h2>
+            <p class="caption">Montos en millones de pesos. Comparacion real hasta el mismo mes (${corte}). Base dic. 2016.</p>
+            <div class="table-wrap"><table><thead><tr>
+            <th>Anio</th><th>Cierre nominal</th><th>Acumulado real comparable</th>
+            <th>Variacion real acumulada</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    }
+
     if (id === "emae_sectorial" || id === "ucii") {
         const puntos = id === "ucii";
 
@@ -405,7 +453,7 @@ $("descargar").onclick = () => {
 
     const csv = "\uFEFFperiodo;" + campo + "\r\n" +
         serieVisible.map(r =>
-            `${r.periodo};${String(r[campo]).replace(".", ",")}`
+            `${r.periodo};${String(r[campo] ?? "").replace(".", ",")}`
         ).join("\r\n");
 
     const url = URL.createObjectURL(new Blob([csv], {
@@ -491,7 +539,9 @@ function renderResumenAnual() {
         ["Consumo", "Autoservicios mayoristas (Tipo B)", "autoservicios"],
         ["Consumo", "Supermercados - Catamarca", "supermercados_catamarca"],
         ["Consumo", "Combustibles - Nación", "combustibles_nacion"],
-        ["Consumo", "Combustibles - Catamarca", "combustibles_catamarca"]
+        ["Consumo", "Combustibles - Catamarca", "combustibles_catamarca"],
+        ["Recursos federales", "Transferencias - Nación", "transferencias_nacion"],
+        ["Recursos federales", "Transferencias - Catamarca", "transferencias_catamarca"]
     ];
 
     const cuerpo = filas.map(([categoria, nombre, id]) => {
@@ -512,7 +562,7 @@ function renderResumenAnual() {
             let valor = null;
 
             if (actual) {
-                if (id === "supermercados_catamarca") {
+                if (esTransferencias(id) || id === "supermercados_catamarca") {
                     valor = actual.variacion_interanual;
                 } else if (id === "ucii") {
                     valor = actual.nivel_general;
@@ -605,7 +655,7 @@ function imagenGrafico() {
     const hasta = fecha(serieVisible.at(-1).periodo);
 
     ctx.fillText(
-        `${desde} - ${hasta} | Fuente: ${esCombustibles($("indicador").value) ? "Politikon Chaco / Energia" : "INDEC"} | Elaboracion propia`,
+        `${desde} - ${hasta} | Fuente: ${esTransferencias($("indicador").value) ? "DNAP / Politikon / INDEC" : esCombustibles($("indicador").value) ? "Politikon Chaco / Energia" : "INDEC"} | Elaboracion propia`,
         30, copia.height - 25, copia.width - 60
     );
 

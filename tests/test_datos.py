@@ -52,7 +52,10 @@ class TestDatos(unittest.TestCase):
                 anterior = actual
 
                 for campo in campos:
-                    self.assertTrue(math.isfinite(r[campo]))
+                    if clave.startswith("transferencias_") and r[campo] is None:
+                        self.assertNotIn(campo, ("transferencias_nominales", "acumulado_nominal"))
+                    else:
+                        self.assertTrue(math.isfinite(r[campo]))
 
                     if clave == "ucii":
                         self.assertTrue(0 <= r[campo] <= 100)
